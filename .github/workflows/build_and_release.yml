@@ -1,0 +1,94 @@
+name: Build & Release Scan Camera Professional
+
+on:
+  push:
+    branches: [ main, master ]
+  release:
+    types: [ published ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Flutter Analyze & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Run pub get, analyze & test
+        working-directory: source
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+  build-android:
+    name: Build Android APK (Debug & Release)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build APKs
+        working-directory: source
+        run: |
+          flutter pub get
+          flutter build apk --debug
+          flutter build apk --release
+      - name: Stage Build Artifacts
+        run: |
+          mkdir -p Build
+          cp source/build/app/outputs/flutter-apk/app-release.apk Build/ScanCameraProfessional.apk
+          cp source/build/app/outputs/flutter-apk/app-debug.apk Build/ScanCameraProfessional-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScanCameraProfessional-Android
+          path: Build/*.apk
+
+  build-ios-trollstore:
+    name: Build iOS IPA (TrollStore)
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build unsigned iOS Runner.app
+        working-directory: source
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
+      - name: Package TrollStore IPA
+        run: |
+          chmod +x scripts/build_ios_trollstore.sh
+          ./scripts/build_ios_trollstore.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScanCameraProfessional-iOS-TrollStore
+          path: Build/ScanCameraProfessional.ipa
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-android, build-ios-trollstore]
+    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Attach APK & IPA to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/ScanCameraProfessional-Android/ScanCameraProfessional.apk
+            artifacts/ScanCameraProfessional-iOS-TrollStore/ScanCameraProfessional.ipa

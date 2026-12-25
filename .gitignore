@@ -1,0 +1,24 @@
+# Flutter & IDE
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+source/build/
+source/.flutter-plugins
+source/.flutter-plugins-dependencies
+source/android/.gradle/
+source/android/local.properties
+source/ios/Pods/
+source/ios/.symlinks/
+source/ios/Flutter/ephemeral/
+*.iml
+.idea/
+.vscode/
+
+# Secrets & Keys (Never commit keys/tokens)
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.env
+*.secret
