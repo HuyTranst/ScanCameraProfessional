@@ -56,7 +56,7 @@ jobs:
   build-ios-trollstore:
     name: Build iOS IPA (TrollStore)
     needs: test
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
